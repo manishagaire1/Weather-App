@@ -39,17 +39,27 @@ export function useGeolocation() {
         },
         (error) => {
           setStatus("error");
-          setErrorMessage(
-            error.code === error.PERMISSION_DENIED
-              ? "Location permission was denied. Please search for a city instead."
-              : "Unable to access your location. Please search for a city instead."
-          );
+          setErrorMessage(describeGeolocationError(error));
           resolve(null);
         },
-        { enableHighAccuracy: false, timeout: 10000, maximumAge: 5 * 60 * 1000 }
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 5 * 60 * 1000 }
       );
     });
   }, []);
 
   return { locate, status, errorMessage };
+}
+
+/** Turns a GeolocationPositionError into a message that tells the user what to actually do. */
+function describeGeolocationError(error) {
+  switch (error.code) {
+    case error.PERMISSION_DENIED:
+      return "Location permission was denied. Enable it in your browser's site settings, or search for a city instead.";
+    case error.POSITION_UNAVAILABLE:
+      return "Your device couldn't determine a location. Check that Location Services are turned on for your browser, or search for a city instead.";
+    case error.TIMEOUT:
+      return "Location lookup timed out. Please try again, or search for a city instead.";
+    default:
+      return "Unable to access your location. Please search for a city instead.";
+  }
 }

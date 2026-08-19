@@ -1,44 +1,49 @@
-import { Star } from "lucide-react";
+import { Star, Trash2, ChevronRight } from "lucide-react";
+import Card from "./ui/Card";
 
-/**
- * Pill list of favorited locations. The star toggles remove-from-favorites
- * so users don't need a separate delete control.
- */
+/** Full-row favorites list — tap a row to view its weather, or remove it. */
 function FavoriteLocations({ locations, onSelect, onRemove }) {
-  if (locations.length === 0) return null;
+  if (locations.length === 0) {
+    return (
+      <div className="flex flex-col items-center text-center gap-2 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 py-12 px-6">
+        <Star className="w-8 h-8 text-slate-300 dark:text-slate-600" aria-hidden="true" />
+        <p className="text-sm text-slate-500 dark:text-slate-400 max-w-xs">
+          No favorites yet. Tap the star on a location's weather to save it here.
+        </p>
+      </div>
+    );
+  }
 
   return (
-    <section aria-label="Favorite locations">
-      <h2 className="flex items-center gap-1.5 text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-3">
-        <Star className="w-4 h-4" aria-hidden="true" />
-        Favorite Locations
-      </h2>
-      <div className="flex flex-wrap gap-2">
-        {locations.map((location) => (
-          <div
-            key={`${location.latitude}-${location.longitude}`}
-            className="flex items-center gap-1 rounded-full border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 pl-1 pr-1.5 py-1 text-sm text-amber-800 dark:text-amber-300"
-          >
+    <ul className="space-y-2">
+      {locations.map((location) => (
+        <li key={`${location.latitude}-${location.longitude}`}>
+          <Card className="flex items-center gap-2 pr-2">
             <button
               type="button"
               onClick={() => onSelect(location)}
-              className="rounded-full px-2.5 py-0.5 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors focus-visible:outline-2 focus-visible:outline-amber-500"
+              className="flex-1 flex items-center justify-between gap-2 text-left px-4 py-3 rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-500"
             >
-              {location.name}
-              {location.country ? `, ${location.country}` : ""}
+              <div>
+                <p className="text-sm font-medium text-slate-900 dark:text-white">{location.name}</p>
+                <p className="text-xs text-slate-400 dark:text-slate-500">
+                  {[location.admin1, location.country].filter(Boolean).join(", ")}
+                </p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => onRemove(location)}
               aria-label={`Remove ${location.name} from favorites`}
-              className="rounded-full p-1 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors focus-visible:outline-2 focus-visible:outline-amber-500"
+              className="shrink-0 rounded-full p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors focus-visible:outline-2 focus-visible:outline-sky-500"
             >
-              <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" aria-hidden="true" />
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
             </button>
-          </div>
-        ))}
-      </div>
-    </section>
+          </Card>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -1,28 +1,37 @@
 import { Droplet } from "lucide-react";
+import Card from "./ui/Card";
+import SectionHeader from "./ui/SectionHeader";
+import WeatherIcon from "./WeatherIcon";
 import { getWeatherInfo } from "../utils/weatherUtils";
 import { formatTemperature, formatDayName, formatShortDate } from "../utils/formatters";
 
 /**
- * 7-day forecast list. Each row shows day/date, condition, rain chance, and
- * high/low — kept as a simple stacked list so it reads well on mobile.
+ * Compact 7-day list — one row per day. Today is visually highlighted so
+ * the "where am I in the week" context is instant.
  */
 function DailyForecast({ days, unit }) {
   return (
     <section aria-label="7-day forecast">
-      <h2 className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-3">
-        7-Day Forecast
-      </h2>
-      <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700 shadow-sm overflow-hidden">
-        {days.slice(0, 7).map((day) => {
-          const { Icon, label } = getWeatherInfo(day.weatherCode, 1);
+      <SectionHeader title="7-Day Forecast" />
+      <Card className="divide-y divide-slate-100 dark:divide-slate-700 overflow-hidden">
+        {days.slice(0, 7).map((day, index) => {
+          const isToday = index === 0;
+          const { label } = getWeatherInfo(day.weatherCode, 1);
           return (
-            <div key={day.date} className="flex items-center gap-3 px-4 py-3">
-              <div className="w-24 sm:w-28 shrink-0">
-                <p className="text-sm font-medium text-slate-900 dark:text-white">{formatDayName(day.date)}</p>
+            <div
+              key={day.date}
+              className={`flex items-center gap-3 px-4 py-2.5 ${
+                isToday ? "bg-sky-50 dark:bg-sky-900/20" : ""
+              }`}
+            >
+              <div className="w-20 sm:w-28 shrink-0">
+                <p className={`text-sm ${isToday ? "font-semibold text-sky-700 dark:text-sky-300" : "font-medium text-slate-900 dark:text-white"}`}>
+                  {formatDayName(day.date)}
+                </p>
                 <p className="text-xs text-slate-400 dark:text-slate-500">{formatShortDate(day.date)}</p>
               </div>
 
-              <Icon className="w-6 h-6 text-sky-500 shrink-0" aria-hidden="true" aria-label={label} />
+              <WeatherIcon code={day.weatherCode} className="w-5 h-5 text-sky-500 shrink-0" />
 
               <p className="hidden sm:block flex-1 text-sm text-slate-500 dark:text-slate-400 truncate">{label}</p>
 
@@ -40,7 +49,7 @@ function DailyForecast({ days, unit }) {
             </div>
           );
         })}
-      </div>
+      </Card>
     </section>
   );
 }

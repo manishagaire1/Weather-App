@@ -19,6 +19,16 @@ function Loading({ variant = "current", label = "Loading weather..." }) {
     );
   }
 
+  if (variant === "advice") {
+    return (
+      <div role="status" aria-label={label} className="grid grid-cols-3 gap-2 sm:gap-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800 h-20" />
+        ))}
+      </div>
+    );
+  }
+
   if (variant === "details") {
     return (
       <div
@@ -38,11 +48,11 @@ function Loading({ variant = "current", label = "Loading weather..." }) {
 
   if (variant === "hourly") {
     return (
-      <div role="status" aria-label={label} className="flex gap-3 overflow-hidden">
-        {Array.from({ length: 8 }).map((_, i) => (
+      <div role="status" aria-label={label} className="flex gap-2 overflow-hidden">
+        {Array.from({ length: 10 }).map((_, i) => (
           <div
             key={i}
-            className="animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800 h-28 w-20 shrink-0"
+            className="animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800 h-24 w-16 shrink-0"
           />
         ))}
       </div>

@@ -50,9 +50,10 @@ export class WeatherApiError extends Error {
 /**
  * Fetches current conditions, a 24h hourly forecast, and a 7-day daily
  * forecast for the given coordinates, normalized into a flat shape the UI
- * components can consume directly.
+ * components can consume directly. Pass `signal` (from an AbortController)
+ * so a caller can cancel a stale in-flight request.
  */
-export async function fetchWeatherData(latitude, longitude) {
+export async function fetchWeatherData(latitude, longitude, { signal } = {}) {
   const params = new URLSearchParams({
     latitude,
     longitude,
@@ -65,8 +66,9 @@ export async function fetchWeatherData(latitude, longitude) {
 
   let response;
   try {
-    response = await fetch(`${WEATHER_BASE_URL}?${params.toString()}`);
-  } catch {
+    response = await fetch(`${WEATHER_BASE_URL}?${params.toString()}`, { signal });
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
     throw new WeatherApiError("Please check your internet connection.", "network");
   }
 

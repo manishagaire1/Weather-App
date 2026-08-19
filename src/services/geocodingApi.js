@@ -19,8 +19,10 @@ export class GeocodingError extends Error {
 /**
  * Searches for locations matching a free-text query (city, town, or country).
  * Returns an array of { name, country, admin1, latitude, longitude, timezone }.
+ * Pass `signal` so a caller can cancel a stale in-flight request (e.g. the
+ * user kept typing after this search was fired).
  */
-export async function searchLocations(query) {
+export async function searchLocations(query, { signal } = {}) {
   const trimmed = query.trim();
   if (!trimmed) return [];
 
@@ -28,8 +30,9 @@ export async function searchLocations(query) {
 
   let response;
   try {
-    response = await fetch(url);
-  } catch {
+    response = await fetch(url, { signal });
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
     throw new GeocodingError("Please check your internet connection.", "network");
   }
 

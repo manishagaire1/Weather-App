@@ -9,29 +9,31 @@ import {
   Sunrise,
   Sunset,
 } from "lucide-react";
+import Card from "./ui/Card";
 import { degreesToCompass, getUvRiskLevel } from "../utils/weatherUtils";
 import { formatWindSpeed, formatVisibility, formatTime } from "../utils/formatters";
 
 function DetailCard({ icon: Icon, label, value, sub }) {
   return (
-    <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
+    <Card className="p-4">
       <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
         <Icon className="w-4 h-4" aria-hidden="true" />
         <span className="text-xs font-medium uppercase tracking-wide">{label}</span>
       </div>
       <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{value}</p>
       {sub && <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{sub}</p>}
-    </div>
+    </Card>
   );
 }
 
 /**
- * Grid of secondary weather metrics. Each metric gets its own small card so
- * the layout stays scannable instead of one dense table.
+ * Secondary weather metrics — deliberately not on the home screen's first
+ * view. Lives inside a collapsible "Weather Details" section so the primary
+ * flow (temperature → advice → forecast) stays uncluttered.
  */
 function WeatherDetails({ current, today, unit }) {
   return (
-    <section aria-label="Weather details" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
       <DetailCard icon={Droplets} label="Humidity" value={`${current.humidity}%`} />
 
       <DetailCard
@@ -68,7 +70,7 @@ function WeatherDetails({ current, today, unit }) {
       <DetailCard icon={Sunrise} label="Sunrise" value={formatTime(today.sunrise)} />
 
       <DetailCard icon={Sunset} label="Sunset" value={formatTime(today.sunset)} />
-    </section>
+    </div>
   );
 }
 

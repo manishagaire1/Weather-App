@@ -1,18 +1,14 @@
-import { useEffect } from "react";
-import { CloudSun, Search } from "lucide-react";
+import { useEffect, useState } from "react";
 import Header from "../components/Header";
-import CurrentWeather from "../components/CurrentWeather";
-import WeatherDetails from "../components/WeatherDetails";
-import HourlyForecast from "../components/HourlyForecast";
-import DailyForecast from "../components/DailyForecast";
-import WeatherChart from "../components/WeatherChart";
-import RecentSearches from "../components/RecentSearches";
-import FavoriteLocations from "../components/FavoriteLocations";
-import Loading from "../components/Loading";
+import BottomNavigation from "../components/BottomNavigation";
 import ErrorMessage from "../components/ErrorMessage";
+import Home from "./Home";
+import Favorites from "./Favorites";
+import Settings from "./Settings";
 import { useWeather } from "../hooks/useWeather";
 import { useGeolocation } from "../hooks/useGeolocation";
 import { useLocalStorage } from "../hooks/useLocalStorage";
+import { useOnlineStatus } from "../hooks/useOnlineStatus";
 
 const MAX_RECENT = 5;
 
@@ -24,20 +20,36 @@ function prefersDarkMode() {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
 }
 
-function Dashboard() {
-  const { location, weather, status, errorMessage, loadWeather } = useWeather();
-  const { locate, status: geoStatus, errorMessage: geoError } = useGeolocation();
+function resolveTheme(preference) {
+  return preference === "system" ? (prefersDarkMode() ? "dark" : "light") : preference;
+}
 
-  const [theme, setTheme] = useLocalStorage("weather-app-theme", () =>
-    prefersDarkMode() ? "dark" : "light"
-  );
+function Dashboard() {
+  const { location, weather, status, errorMessage, lastUpdated, isRefreshing, loadWeather, refresh } = useWeather();
+  const { locate, status: geoStatus, errorMessage: geoError } = useGeolocation();
+  const isOnline = useOnlineStatus();
+
+  const [activeTab, setActiveTab] = useState("home");
+  const [themePreference, setThemePreference] = useLocalStorage("weather-app-theme", "system");
   const [unit, setUnit] = useLocalStorage("weather-app-unit", "celsius");
+  const [userName, setUserName] = useLocalStorage("weather-app-username", "");
   const [recentSearches, setRecentSearches] = useLocalStorage("weather-app-recent", []);
   const [favorites, setFavorites] = useLocalStorage("weather-app-favorites", []);
 
+  // Applies the resolved theme, and — when the preference is "system" —
+  // keeps listening so the app follows an OS-level theme change live.
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark");
-  }, [theme]);
+    const applyTheme = () => {
+      document.documentElement.classList.toggle("dark", resolveTheme(themePreference) === "dark");
+    };
+    applyTheme();
+
+    if (themePreference === "system") {
+      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+      mediaQuery.addEventListener("change", applyTheme);
+      return () => mediaQuery.removeEventListener("change", applyTheme);
+    }
+  }, [themePreference]);
 
   function rememberSearch(loc) {
     setRecentSearches((prev) => {
@@ -49,6 +61,7 @@ function Dashboard() {
   function handleSelectLocation(loc) {
     loadWeather(loc);
     rememberSearch(loc);
+    setActiveTab("home");
   }
 
   async function handleUseLocation() {
@@ -56,6 +69,7 @@ function Dashboard() {
     if (loc) {
       loadWeather(loc);
       rememberSearch(loc);
+      setActiveTab("home");
     }
   }
 
@@ -80,72 +94,56 @@ function Dashboard() {
     if (location) loadWeather(location);
   }
 
+  const isLocating = geoStatus === "loading";
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors">
-      <Header
-        onSelectLocation={handleSelectLocation}
-        onUseLocation={handleUseLocation}
-        isLocating={geoStatus === "loading"}
-        unit={unit}
-        onToggleUnit={() => setUnit((u) => (u === "celsius" ? "fahrenheit" : "celsius"))}
-        theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-      />
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors pb-20">
+      <Header onSelectLocation={handleSelectLocation} onUseLocation={handleUseLocation} isLocating={isLocating} />
 
       <main className="mx-auto max-w-6xl px-4 sm:px-6 py-6 space-y-6">
-        {geoStatus === "error" && geoError && <ErrorMessage message={geoError} />}
+        {geoStatus === "error" && geoError && <ErrorMessage title="Location unavailable" message={geoError} />}
 
-        {status === "idle" && (
-          <div className="flex flex-col items-center text-center gap-3 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 py-16 px-6">
-            <CloudSun className="w-12 h-12 text-sky-400" aria-hidden="true" />
-            <h2 className="text-lg font-semibold text-slate-700 dark:text-slate-200">
-              Search for a city to get started
-            </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm flex items-center justify-center gap-1.5 flex-wrap">
-              Use the <Search className="w-3.5 h-3.5 inline" aria-hidden="true" /> search bar above, or tap
-              "My Location" to see the weather where you are.
-            </p>
-          </div>
+        {activeTab === "home" && (
+          <Home
+            location={location}
+            weather={weather}
+            status={status}
+            errorMessage={errorMessage}
+            lastUpdated={lastUpdated}
+            isRefreshing={isRefreshing}
+            isOnline={isOnline}
+            unit={unit}
+            isFavorite={isFavorite}
+            onToggleFavorite={handleToggleFavorite}
+            onRetry={handleRetry}
+            onRefresh={refresh}
+            userName={userName}
+            recentSearches={recentSearches}
+            onSelectLocation={handleSelectLocation}
+            onClearRecent={() => setRecentSearches([])}
+          />
         )}
 
-        {status === "loading" && (
-          <div className="space-y-6">
-            <Loading variant="current" />
-            <Loading variant="details" />
-            <Loading variant="hourly" label="Loading forecast..." />
-            <Loading variant="daily" label="Loading forecast..." />
-          </div>
+        {activeTab === "favorites" && (
+          <Favorites favorites={favorites} onSelect={handleSelectLocation} onRemove={handleRemoveFavorite} />
         )}
 
-        {status === "error" && <ErrorMessage message={errorMessage} onRetry={handleRetry} />}
-
-        {status === "success" && weather && location && (
-          <>
-            <CurrentWeather
-              location={location}
-              weather={weather}
-              unit={unit}
-              isFavorite={isFavorite}
-              onToggleFavorite={handleToggleFavorite}
-            />
-            <WeatherDetails current={weather.current} today={weather.today} unit={unit} />
-            <HourlyForecast hours={weather.hourly} unit={unit} />
-            <DailyForecast days={weather.daily} unit={unit} />
-            <WeatherChart days={weather.daily} unit={unit} />
-          </>
+        {activeTab === "settings" && (
+          <Settings
+            unit={unit}
+            onChangeUnit={setUnit}
+            themePreference={themePreference}
+            onChangeTheme={setThemePreference}
+            userName={userName}
+            onChangeUserName={setUserName}
+            onUseLocation={handleUseLocation}
+            isLocating={isLocating}
+            recentCount={recentSearches.length}
+            onClearRecent={() => setRecentSearches([])}
+            favoriteCount={favorites.length}
+            onClearFavorites={() => setFavorites([])}
+          />
         )}
-
-        <FavoriteLocations
-          locations={favorites}
-          onSelect={handleSelectLocation}
-          onRemove={handleRemoveFavorite}
-        />
-
-        <RecentSearches
-          locations={recentSearches}
-          onSelect={handleSelectLocation}
-          onClear={() => setRecentSearches([])}
-        />
       </main>
 
       <footer className="mx-auto max-w-6xl px-4 sm:px-6 py-6 text-center text-xs text-slate-400 dark:text-slate-600">
@@ -159,6 +157,8 @@ function Dashboard() {
           Open-Meteo
         </a>
       </footer>
+
+      <BottomNavigation activeTab={activeTab} onChangeTab={setActiveTab} />
     </div>
   );
 }

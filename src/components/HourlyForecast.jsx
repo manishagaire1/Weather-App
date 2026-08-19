@@ -1,37 +1,48 @@
-import { Droplet } from "lucide-react";
-import { getWeatherInfo } from "../utils/weatherUtils";
+import { Droplet, Sun, Moon } from "lucide-react";
+import Card from "./ui/Card";
+import SectionHeader from "./ui/SectionHeader";
+import WeatherIcon from "./WeatherIcon";
 import { formatTemperature, formatTime } from "../utils/formatters";
 
 /**
- * Horizontally-scrollable strip of the next ~24 hours. Scrolls natively on
- * touch devices; the container just needs overflow-x and no wrap.
+ * Compact horizontally-scrollable strip of the next ~24 hours. The current
+ * hour is visually highlighted so "now" is never ambiguous.
  */
 function HourlyForecast({ hours, unit }) {
   return (
     <section aria-label="Hourly forecast">
-      <h2 className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-3">
-        Hourly Forecast
-      </h2>
-      <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory">
+      <SectionHeader title="Today's Overview" />
+      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory">
         {hours.map((hour, index) => {
-          const { Icon, label } = getWeatherInfo(hour.weatherCode, hour.isDay);
+          const isNow = index === 0;
           return (
-            <div
+            <Card
               key={hour.time}
-              className="snap-start shrink-0 w-20 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 flex flex-col items-center gap-1.5 shadow-sm"
+              className={`snap-start shrink-0 w-16 p-2.5 flex flex-col items-center gap-1 ${
+                isNow ? "border-sky-400! dark:border-sky-500! ring-1 ring-sky-400 dark:ring-sky-500" : ""
+              }`}
             >
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {index === 0 ? "Now" : formatTime(hour.time)}
+              <span
+                className={`text-xs font-medium ${
+                  isNow ? "text-sky-600 dark:text-sky-400" : "text-slate-500 dark:text-slate-400"
+                }`}
+              >
+                {isNow ? "Now" : formatTime(hour.time)}
               </span>
-              <Icon className="w-6 h-6 text-sky-500" aria-hidden="true" aria-label={label} />
+              <WeatherIcon code={hour.weatherCode} isDay={hour.isDay} className="w-5 h-5 text-sky-500" />
               <span className="text-sm font-semibold text-slate-900 dark:text-white">
                 {formatTemperature(hour.temperature, unit)}
               </span>
-              <span className="flex items-center gap-0.5 text-[11px] text-sky-500">
-                <Droplet className="w-3 h-3" aria-hidden="true" />
+              <span className="flex items-center gap-0.5 text-[10px] text-sky-500">
+                <Droplet className="w-2.5 h-2.5" aria-hidden="true" />
                 {hour.precipitationProbability}%
               </span>
-            </div>
+              {hour.isDay ? (
+                <Sun className="w-2.5 h-2.5 text-amber-400" aria-hidden="true" />
+              ) : (
+                <Moon className="w-2.5 h-2.5 text-indigo-400" aria-hidden="true" />
+              )}
+            </Card>
           );
         })}
       </div>

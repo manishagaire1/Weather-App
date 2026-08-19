@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { formatDayName } from "../utils/formatters";
 import { celsiusToFahrenheit } from "../utils/formatters";
+import Card from "./ui/Card";
 
 const axisProps = {
   stroke: "var(--chart-grid)",
@@ -48,7 +49,7 @@ function WeatherChart({ days, unit }) {
 
   return (
     <section aria-label="Weather trends" className="grid sm:grid-cols-2 gap-4">
-      <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
+      <Card className="p-4">
         <h3 className="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-2">
           Temperature Trend
         </h3>
@@ -62,9 +63,9 @@ function WeatherChart({ days, unit }) {
             <Line type="monotone" dataKey="low" name="Low" stroke="#38bdf8" strokeWidth={2} dot={false} />
           </LineChart>
         </ResponsiveContainer>
-      </div>
+      </Card>
 
-      <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
+      <Card className="p-4">
         <h3 className="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-2">
           Precipitation Chance
         </h3>
@@ -77,7 +78,7 @@ function WeatherChart({ days, unit }) {
             <Bar dataKey="rain" name="Rain" fill="#38bdf8" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
-      </div>
+      </Card>
     </section>
   );
 }

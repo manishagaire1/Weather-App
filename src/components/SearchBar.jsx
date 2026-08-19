@@ -2,6 +2,9 @@ import { useState, useEffect, useRef, useId } from "react";
 import { Search, Loader2, MapPinOff } from "lucide-react";
 import { searchLocations, GeocodingError } from "../services/geocodingApi";
 
+const MIN_QUERY_LENGTH = 2;
+const DEBOUNCE_MS = 400;
+
 /**
  * Debounced city search box. Queries the geocoding API as the user types
  * and shows a keyboard-navigable dropdown of matches.
@@ -15,10 +18,16 @@ function SearchBar({ onSelectLocation }) {
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef(null);
   const listboxId = useId();
+  const abortControllerRef = useRef(null);
 
   useEffect(() => {
     const trimmed = query.trim();
-    if (trimmed.length < 2) {
+
+    // Cancel whatever search is still in flight — without this, a slower
+    // response to an earlier keystroke could overwrite fresher results.
+    abortControllerRef.current?.abort();
+
+    if (trimmed.length < MIN_QUERY_LENGTH) {
       setResults([]);
       setNotice("");
       setIsLoading(false);
@@ -27,22 +36,25 @@ function SearchBar({ onSelectLocation }) {
 
     setIsLoading(true);
     const timeoutId = setTimeout(async () => {
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
       try {
-        const locations = await searchLocations(trimmed);
+        const locations = await searchLocations(trimmed, { signal: controller.signal });
         setResults(locations);
         setNotice("");
         setActiveIndex(-1);
+        setIsLoading(false);
       } catch (error) {
+        if (error.name === "AbortError") return; // superseded by a newer keystroke
         setResults([]);
         setNotice(
           error instanceof GeocodingError && error.code === "not_found"
             ? error.message
             : "Unable to search right now. Please check your connection."
         );
-      } finally {
         setIsLoading(false);
       }
-    }, 400);
+    }, DEBOUNCE_MS);
 
     return () => clearTimeout(timeoutId);
   }, [query]);

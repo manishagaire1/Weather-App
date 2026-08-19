@@ -36,9 +36,15 @@ export function formatShortDate(isoDate) {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-/** Formats a Date/timestamp as a "Last updated" clock time, e.g. "3:45 PM". */
-export function formatUpdatedAt(date) {
-  return date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+/** Formats how long ago a Date was, e.g. "Updated just now" / "Updated 5m ago". */
+export function formatRelativeTime(date) {
+  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (seconds < 60) return "Updated just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `Updated ${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Updated ${hours}h ago`;
+  return `Updated ${Math.floor(hours / 24)}d ago`;
 }
 
 /** Converts km/h wind speed to mph. */
@@ -51,6 +57,14 @@ export function formatWindSpeed(kmh, unit = "celsius") {
   const value = unit === "fahrenheit" ? kmhToMph(kmh) : kmh;
   const label = unit === "fahrenheit" ? "mph" : "km/h";
   return `${Math.round(value)} ${label}`;
+}
+
+/** Returns "Good morning"/"afternoon"/"evening" based on the location's local time (not the visitor's). */
+export function getGreeting(localIsoTime) {
+  const hour = new Date(localIsoTime).getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
 }
 
 /** Formats visibility in meters to a readable km/mi string. */
